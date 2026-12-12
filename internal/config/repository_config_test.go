@@ -3,43 +3,27 @@ package config
 import (
 	"os"
 	"path/filepath"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
 )
 
-func TestRepositorySplitCiwiProjectConfigurationMatchesCanonical(t *testing.T) {
+func TestRepositoryCiwiProjectConfigurationIsValid(t *testing.T) {
 	repoRoot := filepath.Join("..", "..")
-	canonical, err := Load(filepath.Join(repoRoot, "ciwi-project.yaml"))
+	const configPath = "ciwi-project.yaml"
+	root, err := os.ReadFile(filepath.Join(repoRoot, configPath))
 	if err != nil {
-		t.Fatalf("load canonical configuration: %v", err)
+		t.Fatalf("read repository configuration: %v", err)
 	}
-
-	const splitPath = "ciwi-project-splitted.yaml"
-	root, err := os.ReadFile(filepath.Join(repoRoot, splitPath))
-	if err != nil {
-		t.Fatalf("read split configuration: %v", err)
-	}
-	expanded, err := ExpandIncludes(root, splitPath, func(repoPath string) ([]byte, error) {
+	expanded, err := ExpandIncludes(root, configPath, func(repoPath string) ([]byte, error) {
 		return os.ReadFile(filepath.Join(repoRoot, filepath.FromSlash(repoPath)))
 	})
 	if err != nil {
-		t.Fatalf("expand split configuration: %v", err)
+		t.Fatalf("expand repository configuration: %v", err)
 	}
-	split, err := Parse(expanded, splitPath)
+	configuration, err := Parse(expanded, configPath)
 	if err != nil {
-		t.Fatalf("parse split configuration: %v", err)
-	}
-	if !reflect.DeepEqual(split, canonical) {
-		t.Fatal("split configuration does not match ciwi-project.yaml")
-	}
-}
-
-func TestRepositoryCiwiProjectConfigurationIsValid(t *testing.T) {
-	configuration, err := Load(filepath.Join("..", "..", "ciwi-project.yaml"))
-	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("parse repository configuration: %v", err)
 	}
 	if configuration.Project.Name != "ciwi" {
 		t.Fatalf("project name = %q", configuration.Project.Name)
