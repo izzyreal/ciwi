@@ -20,6 +20,48 @@ func TestDetectToolVersionByPathParsesSemver(t *testing.T) {
 	}
 }
 
+func TestDetectWraptoolVersionUsesMacInstallPath(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("the macOS install path probe needs a Unix executable")
+	}
+	toolPath := filepath.Join(t.TempDir(), "wraptool")
+	if err := os.WriteFile(toolPath, []byte("#!/bin/sh\necho 'wraptool - 6.0.3 GM'\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if got := detectWraptoolVersionForOS("darwin", toolPath); got != "6.0.3" {
+		t.Fatalf("expected installed wraptool version 6.0.3, got %q", got)
+	}
+}
+
+func TestDetectWraptoolVersionFallsBackToPATH(t *testing.T) {
+	orig := detectToolVersionInShellFn
+	t.Cleanup(func() { detectToolVersionInShellFn = orig })
+	detectToolVersionInShellFn = func(shell, cmd string, args ...string) string {
+		if cmd == "wraptool" && len(args) == 1 && args[0] == "--version" {
+			return "6.0.3"
+		}
+		return ""
+	}
+	if got := detectWraptoolVersionForOS("darwin", filepath.Join(t.TempDir(), "missing")); got != "6.0.3" {
+		t.Fatalf("expected PATH fallback, got %q", got)
+	}
+	if got := detectWraptoolVersionForOS("windows", ""); got != "6.0.3" {
+		t.Fatalf("expected cross-platform PATH probe, got %q", got)
+	}
+}
+
+func TestDetectWraptoolVersionAbsent(t *testing.T) {
+	origProbe, origLookPath := detectToolVersionInShellFn, lookPathFn
+	t.Cleanup(func() {
+		detectToolVersionInShellFn, lookPathFn = origProbe, origLookPath
+	})
+	detectToolVersionInShellFn = func(string, string, ...string) string { return "" }
+	lookPathFn = func(string) (string, error) { return "", os.ErrNotExist }
+	if got := detectWraptoolVersionForOS("darwin", filepath.Join(t.TempDir(), "missing")); got != "" {
+		t.Fatalf("expected no wraptool capability, got %q", got)
+	}
+}
+
 func TestParseToolVersionOutputParsesGoVersionOutput(t *testing.T) {
 	if got := parseToolVersionOutput([]byte("go version go1.26.0 darwin/arm64\n")); got != "1.26.0" {
 		t.Fatalf("expected go version 1.26.0, got %q", got)

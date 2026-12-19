@@ -73,6 +73,7 @@ Supported tool keys include:
 - `ccache`, `sccache`
 - macOS signing/packaging tools such as `xcodebuild`, `dmgbuild`, `codesign`, `productsign`, `notarytool`, `stapler`, `packagesbuild`, `packagesutil`, `plistbuddy`
 - Windows `msvc`, `iscc`, `wix`, `signtool`
+- `wraptool` (PACE AAX signing; on macOS, the standard Fusion installation is detected even when it is not on `PATH`)
 - synthetic host capability `xorg-dev`
 
 Use `requires.tools` in job config:

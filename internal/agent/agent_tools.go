@@ -97,6 +97,9 @@ func detectToolVersions() map[string]string {
 			out[t.name] = v
 		}
 	}
+	if v := detectWraptoolVersion(); v != "" {
+		out["wraptool"] = v
+	}
 	if v := detectCodesignVersion(); v != "" {
 		out["codesign"] = v
 	}
@@ -125,6 +128,21 @@ func detectToolVersions() map[string]string {
 		out["xorg-dev"] = "1"
 	}
 	return out
+}
+
+const paceWraptoolMacOSPath = "/Applications/PACEAntiPiracy/Eden/Fusion/bin/wraptool"
+
+func detectWraptoolVersion() string {
+	return detectWraptoolVersionForOS(runtime.GOOS, paceWraptoolMacOSPath)
+}
+
+func detectWraptoolVersionForOS(goos, macOSPath string) string {
+	if goos == "darwin" {
+		if v := detectToolVersionByPath(macOSPath, "--version"); v != "" {
+			return v
+		}
+	}
+	return detectToolVersion("wraptool", "--version")
 }
 
 func detectCodesignVersion() string {
